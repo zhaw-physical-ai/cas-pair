@@ -7,8 +7,11 @@
   <maintainer email="you@example.com">your name</maintainer>
   <license>Apache-2.0</license>
 
-  <!-- TODO: one <depend> per package your node imports messages or the client library from -->
-  <!-- TODO: two <exec_depend> for what your launch file imports -->
+  <depend>rclpy</depend>
+  <depend>geometry_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
 

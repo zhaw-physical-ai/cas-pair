@@ -1,3 +1,6 @@
+import os
+from glob import glob
+
 from setuptools import find_packages, setup
 
 package_name = 'random_walk'
@@ -9,8 +12,7 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        # TODO: install launch/*.launch.py to share/random_walk/launch, or
-        # `ros2 launch random_walk ...` does not find it
+        (os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -21,7 +23,7 @@ setup(
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            # TODO: the executable `random_walk`, running main() in random_walk/node.py
+            'random_walk = random_walk.node:main',
         ],
     },
 )

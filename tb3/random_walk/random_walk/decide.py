@@ -1,7 +1,7 @@
 """The decision, without ROS: which way to drive, given a scan.
 
 Kept apart from the node so it can be tested with plain pytest - no simulator, no rclpy:
-    cd ~/rap/ros2_ws/src/<...>/random_walk && python3 -m pytest test/
+    python3 -m pytest test/      (in the package folder)
 """
 import math
 
@@ -14,15 +14,12 @@ def nearest_ahead(angle_min, angle_increment, ranges, range_min, range_max, half
     """
     nearest = None
     for i, r in enumerate(ranges):
-        # TODO: skip invalid ranges: outside [range_min, range_max]. That check also drops
-        # inf and NaN.
-
-        # TODO: the angle of ray i, from angle_min and angle_increment, wrapped to [-pi, pi]:
-        # math.atan2(math.sin(a), math.cos(a)). The TurtleBot3 scan runs 0..2pi, so without
-        # the wrap a ray just right of straight ahead is at almost 2pi.
-
-        # TODO: within +-half_angle and closer than the nearest so far: keep it
-        pass
+        if not (range_min <= r <= range_max):   # also drops inf and NaN
+            continue
+        a = angle_min + i * angle_increment
+        a = math.atan2(math.sin(a), math.cos(a))   # wrap to [-pi, pi]: 0..2pi scans
+        if abs(a) <= half_angle and (nearest is None or r < nearest):
+            nearest = r
     return nearest
 
 
@@ -35,9 +32,7 @@ def next_turn(turn, nearest, stop_distance, clear_distance, pick_direction):
     and keeps the direction it picked at the start. That is what stops the wriggle.
     None (nothing valid ahead, e.g. all rays beyond range_max) counts as clear.
     """
-    # TODO: already turning: keep turning in the same direction, until clear
-
-    # TODO: not turning: start a turn when something is closer than stop_distance. Its
-    # direction comes from pick_direction() - random, not always the same side
-
+    # TODO 5: already turning: keep turning in the same direction, until clear.
+    # Not turning: start a turn when something is closer than stop_distance, in the
+    # direction pick_direction() returns. Otherwise drive on (0).
     return 0

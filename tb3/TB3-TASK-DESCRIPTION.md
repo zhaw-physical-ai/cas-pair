@@ -6,9 +6,10 @@ class. Both have the same lidar and the same interfaces, so the same node drives
 
 This is the lab of Session 1 (packages and first nodes). Everything you need was in this
 morning's slides: a package, a publisher, a subscriber, a timer, sensor QoS, parameters and a
-launch file. You get the package [`random_walk/`](random_walk/) with the important lines taken
-out: each `# TODO` says what the missing line has to do. Write them yourself, without AI - the
-point is that you can explain every line afterwards.
+launch file. You get the package [`random_walk/`](random_walk/), complete except for six
+numbered `# TODO`s: the publisher, the subscriber, the message and the decision. Write them
+yourself, without AI - the point is that you can explain every line afterwards. Read the rest
+of the code too: the timer, the parameters and the launch file are there for you to learn from.
 
 ## The robot's interfaces
 
@@ -40,8 +41,6 @@ Basic:
   mkdir -p ~/rap/ros2_ws/src && cd ~/rap/ros2_ws/src
   git clone <your fork>
   ```
-- the TODOs in `package.xml` and `setup.py`: the dependencies, the launch file, and the
-  executable, so that `ros2 run random_walk random_walk` finds the node
 - build it, and source the overlay:
   ```
   cd ~/rap/ros2_ws && colcon build --symlink-install --packages-select random_walk
@@ -52,11 +51,12 @@ Basic:
 
 Advanced:
 
-- `ros2 pkg executables random_walk` lists your node; you can say which file made that so
+- `ros2 pkg executables random_walk` lists the node. Which lines in `setup.py` made it so, and
+  which line installs the launch file?
 
 ## Task 2: Random walk
 
-The TODOs in `random_walk/decide.py`, `random_walk/node.py` and the launch file. The node has
+TODOs 1-4 and 6 are in `random_walk/node.py`, TODO 5 in `random_walk/decide.py`. The node has
 to meet four requirements:
 
 1. **Drive.** It moves forward while the space ahead is clear.
@@ -82,24 +82,25 @@ Your node passes these tests. Run them in this order and write down what you saw
 | Reconfigure         | change the threshold in the launch command  | behaviour changes, no code edit       |
 
 Before the simulator, test the decision on its own: in the package folder,
-`python3 -m pytest test/` must pass all tests.
+`python3 -m pytest test/` must pass all tests. One fails until TODO 5 is done.
 
 `ros2 topic echo /cmd_vel` shows what your node sends. For the "sensor lost" test, `Ctrl+C` the
 Gazebo launch: it takes the scan with it.
 
-Hints:
+Hints for the TODOs:
 
-- ahead is an **angle**, not an index. Compute each ray's angle from `angle_min` and
-  `angle_increment`, and keep the rays within ±30° of zero. The TurtleBot3's scan runs from 0
-  to 2π, so "ahead" is at both ends of the array
-- not every range is valid: `inf`, `NaN`, and anything outside `[range_min, range_max]`
-- store, then act. If you decide in the scan callback, who notices when scans stop arriving?
-- subscribe to the scan with `qos_profile_sensor_data`. In simulation a reliable
-  subscription works too - the Gazebo bridge publishes reliable - but the real robot's lidar
-  driver is best effort, and a reliable subscriber gets nothing from it
-- no wriggle needs memory: once your node has started a turn, when does it end?
-- stopping on `Ctrl+C` is harder than it looks: by default ROS shuts down before your
-  `finally` runs, and a publish there goes nowhere
+- TODO 1 and 4: the robot takes `TwistStamped`, not `Twist` as on the slides. The velocities go
+  in `msg.twist`: `msg.twist.linear.x`, `msg.twist.angular.z`
+- TODO 2: slide 30 - the sensor-data QoS. In simulation a reliable subscription works too, but
+  the real robot's lidar driver is best effort, and a reliable subscriber gets nothing from it
+- TODO 5: no wriggle needs memory. Once your node has started a turn, when does it end - and
+  which way does it keep turning?
+- TODO 6: why does a stop in `finally` reach the robot here, when on slide 21 it would not?
+  Read the comment above `rclpy.init`
+
+Already in the code, worth reading: the rays are selected by **angle**, not by index
+(`nearest_ahead`); invalid ranges (`inf`, `NaN`, outside `[range_min, range_max]`) are skipped;
+the scan callback only stores, and a timer decides - so it notices when scans stop arriving.
 
 ## Task 3: The real robot
 
@@ -173,9 +174,10 @@ Rules:
 
 What you can change:
 
-- the parameters, from the launch command: `stop_distance`, `clear_distance`, `turn_speed`,
-  `half_angle_deg`, ... - each one your launch file declares as an argument. Which one makes the biggest difference? Write down what you tried and
-  the time it gave
+- the parameters, from the launch command: `stop_distance`, `clear_distance` and
+  `forward_speed` are launch arguments already. `turn_speed` and `half_angle_deg` too, once you
+  add them to the launch file. Which one makes the biggest difference? Write down what you
+  tried and the time it gave
 - the code, if you want: turn towards the side with more room instead of a random side, or
   follow a wall. Does it beat your tuned random walk?
 

@@ -13,13 +13,10 @@ For when you are stuck on a TODO in [`../random_walk/`](../random_walk/). Try it
 
 ## Task 1 - the package
 
-- `package.xml`: `<depend>` on `rclpy`, `geometry_msgs` and `sensor_msgs` - what the node
-  imports from. `<exec_depend>` on `launch` and `launch_ros` - what the launch file imports.
-- `setup.py`, the launch file - slide 50. Add `import os` and `from glob import glob` at the
-  top, then in `data_files`:
-  `(os.path.join('share', package_name, 'launch'), glob('launch/*.launch.py'))`
-- `setup.py`, the executable: `'random_walk = random_walk.node:main'` in `console_scripts` -
-  name, then module, then function.
+- `colcon build` does not find `random_walk`: run it in `~/rap/ros2_ws`, not in `src`, and
+  check that your clone is below `src`.
+- `ros2 run random_walk random_walk` says "No executable found": you did not source
+  `install/setup.bash` in this terminal.
 - After changing `setup.py`, build again: `--symlink-install` links your Python files, but not
   new entry points or data files.
 
@@ -27,39 +24,30 @@ For when you are stuck on a TODO in [`../random_walk/`](../random_walk/). Try it
 
 **The robot does not move, and nothing is wrong.** Your publisher sends `Twist`. The robot
 ignores it, there is no error - `ros2 topic info /cmd_vel` lists two types on the topic.
-Publish `TwistStamped`.
+Publish `TwistStamped` (TODO 1), and fill in `msg.twist` (TODO 4).
+
+**`AttributeError: ... has no attribute 'pub'`** (or `'sub'`): TODO 1 or 2 is still open, or
+the name is not exactly `self.pub` / `self.sub` - the rest of the code uses these names.
 
 **No scan arrives on the real robot, but did in simulation.** A reliable subscription does not
 connect to a best-effort publisher, and the real lidar driver is best effort. Use
-`qos_profile_sensor_data`: it connects to both.
+`qos_profile_sensor_data` (TODO 2): it connects to both.
 
-**The robot sees an obstacle that is not there**, or never sees one. Usually index-based ray
-selection, or `inf` treated as a number. Compute the angle per ray and wrap it to [-π, π]:
-`math.atan2(math.sin(a), math.cos(a))`. Then keep `range_min <= r <= range_max`, which also
-drops `inf` and `NaN`.
-
-**It wriggles.** It turns while the obstacle is closer than the threshold, and drives as soon
-as it is not - and the next scan puts it back. Two fixes, both needed:
+**It wriggles** (TODO 5). It turns while the obstacle is closer than the threshold, and drives
+as soon as it is not - and the next scan puts it back. Two fixes, both needed:
 - remember the turn direction once a turn has started, and keep it until the turn ends
-- end the turn at a larger distance than it started (hysteresis: start below 0.5 m, stop
-  above 0.7 m)
+- end the turn at a larger distance than it started (hysteresis: start below
+  `stop_distance`, end above `clear_distance`)
 
-**It keeps driving after the scan is gone.** The decision runs in the scan callback, so when
-scans stop, so does the node. Store the latest scan and its arrival time in the callback; a
-timer decides and publishes, and sends zero when the scan is too old.
+`python3 -m pytest test/` in the package folder checks exactly this.
 
-**The watchdog never fires when Gazebo stops.** With `use_sim_time:=true` the timer runs on
-simulation time, and simulation time stops with Gazebo. Leave `use_sim_time` off, or create
-the timer on a steady clock: `create_timer(period, cb, clock=Clock(clock_type=ClockType.STEADY_TIME))`.
+**It does not stop on `Ctrl+C`.** TODO 6 sends nothing yet: `node.send(0.0, 0.0)` in `finally`.
+It works because `rclpy.init` runs with `SignalHandlerOptions.NO`: rclpy's own handler would
+shut ROS down first, and the stop would go nowhere.
 
-**It does not stop on `Ctrl+C`.** rclpy's own signal handler shuts the context down first, and
-the stop message in your `finally` is never sent. Start with
-`rclpy.init(signal_handler_options=SignalHandlerOptions.NO)`: `Ctrl+C` then arrives as
-`KeyboardInterrupt`, you publish zero, then shut down.
-
-**The launch argument does not change anything.** Launch arguments are strings. Pass them as
-parameters with a type: `ParameterValue(LaunchConfiguration('stop_distance'), value_type=float)`.
-And check that the node reads the parameter, not a constant.
+**`stop_distance:=0.8` in the launch command changes nothing.** Launch arguments are strings;
+the launch file passes them on as typed parameters with `ParameterValue(...)`. Check that you
+changed the launch command, not the default in the code, and that you built again.
 
 ## Task 3 - the real robot
 

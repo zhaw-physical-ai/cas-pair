@@ -28,32 +28,40 @@ class RandomWalk(Node):
         self.declare_parameter('half_angle_deg', 30.0)     # "ahead" = +-30 deg
         self.declare_parameter('scan_timeout', 0.5)        # s without a scan -> zero
         self.declare_parameter('rate_hz', 10.0)
-        self.p = {n: self.get_parameter(n).value for n in (
+        p = {n: self.get_parameter(n).value for n in (
             'forward_speed', 'turn_speed', 'stop_distance', 'clear_distance',
             'half_angle_deg', 'scan_timeout', 'rate_hz')}
+        self.p = p
 
-        # TODO: a publisher of TwistStamped on the relative topic 'cmd_vel'
+        # TODO 1: self.pub, a publisher of TwistStamped on the relative topic 'cmd_vel'
 
-        # TODO: a subscription to LaserScan on 'scan' that calls self.on_scan, with
-        # qos_profile_sensor_data - the real robot's lidar publishes best effort
+        # TODO 2: self.sub, a subscription to LaserScan on 'scan' that calls self.on_scan.
+        # QoS: qos_profile_sensor_data - the real robot's lidar publishes best effort, and a
+        # reliable subscription gets nothing from it
 
         # The watchdog runs on a steady clock, not ROS time: with use_sim_time a stopped
         # simulator also stops ROS time, and a timer on it would never fire to say so.
         self.steady = Clock(clock_type=ClockType.STEADY_TIME)
-        # TODO: a timer that calls self.tick every 1 / rate_hz seconds, on clock=self.steady
-
+        self.timer = self.create_timer(1.0 / p['rate_hz'], self.tick, clock=self.steady)
         self.scan = None
         self.scan_at = None
         self.turn = 0
 
     def on_scan(self, msg):
-        # TODO: store the scan, and when it arrived (self.steady.now()). Nothing else.
-        pass
+        # Store, then act: only store here. tick() decides - so it also notices when
+        # scans stop arriving.
+        self.scan = msg
+        self.scan_at = self.steady.now()
 
     def tick(self):
         p = self.p
-        # TODO: no scan yet, or the last one older than scan_timeout: self.turn = 0, send zero,
-        # return. (self.steady.now() - self.scan_at).nanoseconds * 1e-9 is its age in seconds.
+        if self.scan_at is None or \
+                (self.steady.now() - self.scan_at).nanoseconds * 1e-9 > p['scan_timeout']:
+            if self.turn or self.scan_at is not None:
+                self.get_logger().warn('no recent scan - stopping', throttle_duration_sec=2.0)
+            self.turn = 0
+            self.send(0.0, 0.0)
+            return
 
         s = self.scan
         nearest = nearest_ahead(s.angle_min, s.angle_increment, s.ranges,
@@ -61,33 +69,35 @@ class RandomWalk(Node):
         turn = next_turn(self.turn, nearest, p['stop_distance'], p['clear_distance'],
                          lambda: random.choice((-1, 1)))
         if turn != self.turn:
-            self.get_logger().info(f'nearest ahead {nearest}: turn {turn}')
+            self.get_logger().info(
+                f'nearest ahead {nearest}: ' + ('drive' if turn == 0 else
+                                                'turn ' + ('left' if turn > 0 else 'right')))
         self.turn = turn
-
-        # TODO: turning: send zero forward speed and turn * turn_speed. Otherwise drive forward.
+        # TODO 3: turning: no forward speed, turn * turn_speed. Otherwise forward_speed, no turn.
+        # Use self.send(linear, angular).
 
     def send(self, linear, angular):
         msg = TwistStamped()
-        # TODO: fill in msg.header.stamp (the node's clock, now, as a message) and
-        # msg.header.frame_id = 'base_link'
-
-        # TODO: the velocities go in msg.twist: linear.x in m/s, angular.z in rad/s
-
-        # TODO: publish it
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = 'base_link'
+        # TODO 4: the velocities go in msg.twist: linear.x in m/s, angular.z in rad/s.
+        # Then publish msg.
 
 
 def main(args=None):
-    # TODO: rclpy.init, without ROS's own signal handler (SignalHandlerOptions.NO). With it,
-    # Ctrl+C shuts ROS down before your `finally` runs, the stop below goes nowhere, and the
-    # robot keeps driving its last command.
+    # No ROS signal handler: by default Ctrl+C shuts the context down before we get a
+    # chance to publish. Here it arrives as KeyboardInterrupt, the stop goes out, then
+    # shutdown. The robot keeps its last command otherwise.
+    rclpy.init(args=args, signal_handler_options=SignalHandlerOptions.NO)
     node = RandomWalk()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
     finally:
-        # TODO: send the stop, then destroy the node and shut down (rclpy.try_shutdown)
-        pass
+        # TODO 6: send the stop - zero forward, zero turn
+        node.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':
