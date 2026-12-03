@@ -19,4 +19,5 @@ No Jetson: the simulation runs in your browser on a RunPod GPU pod, or in your R
 | [`TB3-TASK-DESCRIPTION.md`](TB3-TASK-DESCRIPTION.md) | the tasks, the acceptance tests, the real-robot task and extensions |
 | [`RUNPOD.md`](RUNPOD.md) | the simulation on RunPod: deploy, launch, keep your files |
 | [`sol/`](sol/) | hints per task, for when you are stuck on a TODO |
+| [`TEACHER.md`](TEACHER.md) | for teachers: starting the real robots and handing them out |
 | [`random_walk/`](random_walk/) | the package to complete: six `# TODO`s for you to write; `test/` checks the decision logic |
