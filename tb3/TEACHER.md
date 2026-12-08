@@ -1,7 +1,11 @@
 # TurtleBot3 lab - starting the robots (for teachers)
 
-How to start the real robots for Task 3 and hand them out. The robots are set up already: each
-has the scripts in `~/tb3-robot` and a user `cas` for the students.
+How to prepare the real robots for Task 3 and hand them out. The robots are set up already:
+each has the scripts in `~/tb3-robot` and a user `cas` for the students.
+
+The students start the robot themselves: as `cas`, `./bringup.sh` (Task 3). All you hand out
+is a charged robot, its name and the `cas` password. The steps below are for checking a robot
+before the lab, or when a group is stuck.
 
 - `<robot>`: the robot's name, written on its sticker. It works as the ssh address.
 - Passwords: the `ubuntu` password (yours) and the `cas` password (for the students) - ask the
@@ -33,11 +37,15 @@ has the scripts in `~/tb3-robot` and a user `cas` for the students.
    passing Task 2's acceptance tests in the simulation - "Stop" above all. The students follow
    Task 3 in [`TB3-TASK-DESCRIPTION.md`](TB3-TASK-DESCRIPTION.md).
 
+   Stop your check bringup before handing out (`./bringup.sh stop` as `ubuntu`): the group
+   starts its own as `cas`. A bringup belongs to the user who started it - only that user can
+   stop it, and while it runs a second one says "already running".
+
 `./bringup.sh log` shows the robot's output at any time, without attaching to it.
 
 ## After the lab
 
-As `ubuntu` on each robot:
+As whoever started the bringup (normally `cas`), then `ubuntu` for the shutdown:
 
 ```
 ./bringup.sh stop       # stops the motors cleanly, ends the session
@@ -55,6 +63,7 @@ battery out. A battery not used for days goes on the charger's LiPo STORAGE prog
 | `cas` sees no nodes                                           | `ros2 daemon stop`, then `ros2 node list` again                                                       |
 | `ros2 topic hz /scan` prints nothing, the lidar does not spin | `./bringup.sh stop`, then `./bringup.sh` again. Still not: shut down, switch off and on at the OpenCR |
 | `Failed connection with Devices` in the log                   | the motor board hangs: `sudo shutdown now`, switch off and on at the OpenCR, start again                |
+| `bringup.sh` says "already running as another user"            | `ubuntu` or `cas` started it: stop it as that user                                                       |
 | `bringup.sh` says "already running"                           | `./bringup.sh log` to see it, `./bringup.sh stop` to restart                                          |
 | The robot beeps                                                 | low battery: swap it                                                                                      |
 | The robot does not move, the node runs                          | another node on `/cmd_vel`? `ros2 topic info /cmd_vel` - teleop left open                             |

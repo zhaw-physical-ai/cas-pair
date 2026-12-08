@@ -105,8 +105,8 @@ the scan callback only stores, and a timer decides - so it notices when scans st
 ## Task 3: The real robot
 
 The same package, on a real robot. Your node runs **on the robot itself**: you log in to its
-Raspberry Pi over ssh, build your package there and start it. The robot's own nodes (motors,
-lidar) are already running - you start only yours.
+Raspberry Pi over ssh, start the robot's own nodes (motors, lidar), then build your package
+there and start it.
 
 When your node works in the simulation, **push it to your fork**. The robot gets it from there
 with `git clone`.
@@ -123,7 +123,15 @@ wifi:
 
    `cas` has no sudo: you cannot install anything, and you do not need to. ROS 2 and the
    robot's settings are loaded at login.
-2. Check that you see the robot:
+2. Start the robot's own nodes. Battery in and switched on at the board; keep the robot still
+   for the first 5 s, the gyro calibrates:
+
+   ```
+   ./bringup.sh                 # starts them in the background, they keep running after you log out
+   sleep 15; ./bringup.sh log   # the robot's output: wait for "Run!"
+   ```
+
+   Check that you see the robot:
 
    ```
    ros2 node list           # turtlebot3_node, diff_drive_controller, hlds_laser_publisher, robot_state_publisher
@@ -149,8 +157,8 @@ Safety:
 - **test "Stop" in simulation first.** A node that does not stop on exit leaves the robot
   driving its last command
 - only one node on `/cmd_vel`: close teleop before you start yours
-- do not touch the robot's own nodes: they belong to the user `ubuntu`, and you cannot stop
-  them anyway
+- at the end: `./bringup.sh stop`, then hand the robot back. Only one bringup per robot:
+  "already running" means it is up already - `./bringup.sh log`
 
 Advanced:
 

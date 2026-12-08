@@ -51,6 +51,13 @@ changed the launch command, not the default in the code, and that you built agai
 
 ## Task 3 - the real robot
 
+- `./bringup.sh` says "already running": the robot is up already - `./bringup.sh log` shows
+  it. "already running as another user": your teacher started it, ask them to stop it.
+- No `Run!` in `./bringup.sh log`, or `Failed connection with Devices`: `./bringup.sh stop`,
+  switch the robot off and on at the board, wait a minute, log in again, `./bringup.sh`.
+- The lidar does not spin, `ros2 topic hz /scan` prints nothing: the same - stop, switch off
+  and on, start again. Still nothing: tell your teacher.
+- The robot beeps: low battery. Stop, ask your teacher for a charged one.
 - `ros2 node list` empty: an old `ros2` daemon from before. `ros2 daemon stop`, then again.
   `printenv RMW_IMPLEMENTATION` must say `rmw_zenoh_cpp`; if not, log out and in again.
 - `ros2 topic hz /scan` works but `node list` is empty: the same old daemon.
